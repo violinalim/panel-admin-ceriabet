@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Panel Lomba Turnover - Ceriabet</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/webp" href="https://rank.ceriabet-klasemen.com/assets/favicon.webp" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app-root">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <img src="https://api2-crb.imgnxb.com/images/POd13iqh6aE/logo_96c00afb-2339-4071-aabc-5685e6905423_1764219850663.gif"
+           alt="Ceriabet" class="brand-logo" />
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-title">MENU</div>
+      <button class="nav-item active" data-page="dashboard">
+        <span class="nav-icon">🏠</span>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-page="klasemen">
+        <span class="nav-icon">🏆</span>
+        <span>Klasemen</span>
+      </button>
+      <button class="nav-item" data-page="hadiah">
+        <span class="nav-icon">🎁</span>
+        <span>Hadiah</span>
+      </button>
+      <button class="nav-item" data-page="event">
+        <span class="nav-icon">📅</span>
+        <span>Pengaturan Event</span>
+      </button>
+      <button class="nav-item" data-page="admin">
+        <span class="nav-icon">👤</span>
+        <span>Pengaturan Admin</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="mode-indicator">
+        <span class="dot"></span>
+        Mode: Firebase (Terkoneksi Firestore)
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN PANEL -->
+  <main class="main">
+    <header class="main-header">
+      <div>
+        <h1 class="app-title">PANEL LOMBA TURNOVER</h1>
+        <p class="app-subtitle">
+          Kontrol klasemen, hadiah, konfigurasi event, dan admin dari satu panel bertema Ceriabet.
+        </p>
+      </div>
+      <div class="header-right">
+        <div id="current-admin-pill" class="admin-pill">Admin: -</div>
+        <button id="logoutBtn" class="btn pill ghost">LOGOUT</button>
+      </div>
+    </header>
+
+    <section id="page-dashboard" class="page visible">
+      <div class="card">
+        <h2>Dashboard</h2>
+        <p>
+          Selamat datang di panel lomba turnover Ceriabet. Gunakan menu di kiri
+          untuk mengatur:
+        </p>
+        <ul class="simple-list">
+          <li><strong>Klasemen</strong> &mdash; Data peserta: User ID, Winloss, Turnover, Status, Brand.</li>
+          <li><strong>Hadiah</strong> &mdash; Daftar hadiah untuk masing-masing posisi.</li>
+          <li><strong>Pengaturan Event</strong> &mdash; Nama event, periode, dan catatan.</li>
+          <li><strong>Pengaturan Admin</strong> &mdash; Kelola akun admin panel.</li>
+        </ul>
+        <p class="hint">
+          Login default: <code>admin</code> / <code>johan1</code> (bisa kamu ubah di Pengaturan Admin).
+        </p>
+      </div>
+    </section>
+
+    <!-- KLASMEN -->
+    <section id="page-klasemen" class="page">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <h2>KLASEMEN TURNOVER</h2>
+            <p class="muted">
+              Tabel klasemen peserta berdasarkan total turnover dan winloss.<br/>
+              Kolom: <strong>User ID</strong>, <strong>Winloss</strong>, <strong>Turnover</strong>, <strong>Keterangan</strong>,
+              <strong>Status</strong> (AKTIF / TIDAK AKTIF), dan <strong>Brand</strong> (default CERIABET).
+            </p>
+          </div>
+          <div class="button-row">
+            <button id="btnTambahDummy" class="btn pill secondary">+ Tambah Contoh Data</button>
+            <button id="btnExportCsv" class="btn pill ghost">Export CSV</button>
+            <button id="btnDownloadTemplate" class="btn pill ghost">Download Template</button>
+            <label class="btn pill primary file-label">
+              Import CSV
+              <input type="file" id="inputImportCsv" accept=".csv" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table" id="klasemenTable">
+            <thead>
+              <tr>
+                <th>Pos</th>
+                <th>User ID</th>
+                <th>Winloss</th>
+                <th>Turnover</th>
+                <th>Keterangan</th>
+                <th>Status</th>
+                <th>Brand</th>
+                <th style="width:120px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="klasemenBody">
+            </tbody>
+          </table>
+          <div class="table-footer">
+            <span id="klasemenCount">Total entri: 0</span>
+          </div>
+        </div>
+
+        <div class="card soft mt-24">
+          <div class="card-header-row">
+            <h3>Form Peserta Klasemen</h3>
+            <span id="modeKlasemen" class="badge soft">Mode: Tambah Baru</span>
+          </div>
+          <form id="klasemenForm" class="grid-form">
+            <input type="hidden" id="editIndex" value="-1" />
+            <div class="form-group">
+              <label for="userIdInput">User ID</label>
+              <input id="userIdInput" type="text" placeholder="CB01234" required />
+            </div>
+            <div class="form-group">
+              <label for="winlossInput">Winloss</label>
+              <input id="winlossInput" type="text" placeholder="contoh: -1500000 atau 2500000" />
+            </div>
+            <div class="form-group">
+              <label for="turnoverInput">Turnover</label>
+              <input id="turnoverInput" type="text" placeholder="contoh: 250000000" />
+            </div>
+            <div class="form-group">
+              <label for="keteranganInput">Keterangan</label>
+              <input id="keteranganInput" type="text" placeholder="mis. Live Casino / Slot Mix / dll" />
+            </div>
+            <div class="form-group">
+              <label for="statusSelect">Status</label>
+              <select id="statusSelect">
+                <option value="AKTIF">AKTIF</option>
+                <option value="TIDAK AKTIF">TIDAK AKTIF</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="brandInput">Brand</label>
+              <input id="brandInput" type="text" value="CERIABET" />
+            </div>
+          </form>
+          <div class="form-actions">
+            <button id="btnResetFormKlasemen" class="btn pill ghost">Reset Form</button>
+            <button id="btnSaveKlasemen" class="btn pill primary">Simpan Data</button>
+          </div>
+          <p class="hint">
+            Posisi (Pos) akan diurutkan otomatis dari atas ke bawah (1,2,3,...).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- HADIAH -->
+    <section id="page-hadiah" class="page">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <h2>HADIAH</h2>
+            <p class="muted">
+              Atur hadiah untuk masing-masing posisi pemenang. Data ini hanya tersimpan lokal
+              (localStorage) sampai nanti dihubungkan ke Firebase.
+            </p>
+          </div>
+          <div class="button-row">
+            <button id="btnAddHadiahDummy" class="btn pill secondary">+ Contoh Hadiah</button>
+            <button id="btnExportHadiahCsv" class="btn pill ghost">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table" id="hadiahTable">
+            <thead>
+              <tr>
+                <th>Pos</th>
+                <th>Nama Hadiah</th>
+                <th>Jenis</th>
+                <th>Nominal / Detail</th>
+                <th>Keterangan</th>
+                <th style="width:120px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="hadiahBody"></tbody>
+          </table>
+          <div class="table-footer">
+            <span id="hadiahCount">Total entri: 0</span>
+          </div>
+        </div>
+
+        <div class="card soft mt-24">
+          <div class="card-header-row">
+            <h3>Form Hadiah</h3>
+            <span id="modeHadiah" class="badge soft">Mode: Tambah Baru</span>
+          </div>
+          <form id="hadiahForm" class="grid-form">
+            <input type="hidden" id="editHadiahIndex" value="-1" />
+            <div class="form-group">
+              <label for="hadiahPosInput">Posisi</label>
+              <input id="hadiahPosInput" type="number" min="1" placeholder="1" />
+            </div>
+            <div class="form-group">
+              <label for="hadiahNamaInput">Nama Hadiah</label>
+              <input id="hadiahNamaInput" type="text" placeholder="Mobil / Motor / Saldo / dll" />
+            </div>
+            <div class="form-group">
+              <label for="hadiahJenisInput">Jenis</label>
+              <input id="hadiahJenisInput" type="text" placeholder="Barang / Saldo / Lainnya" />
+            </div>
+            <div class="form-group">
+              <label for="hadiahNominalInput">Nominal / Detail</label>
+              <input id="hadiahNominalInput" type="text" placeholder="Rp 10.000.000 / 1 Unit / dll" />
+            </div>
+            <div class="form-group form-group-full">
+              <label for="hadiahKetInput">Keterangan</label>
+              <input id="hadiahKetInput" type="text" placeholder="Mis. Hadiah bisa diganti saldo, dll" />
+            </div>
+          </form>
+          <div class="form-actions">
+            <button id="btnResetHadiahForm" class="btn pill ghost">Reset Form</button>
+            <button id="btnSaveHadiah" class="btn pill primary">Simpan Hadiah</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENGATURAN EVENT -->
+    <section id="page-event" class="page">
+      <div class="card">
+        <h2>PENGATURAN EVENT</h2>
+        <p class="muted">
+          Set informasi utama event lomba turnover. Data ini dipakai sebagai referensi untuk tim internal.
+        </p>
+
+        <form id="eventForm" class="grid-form">
+          <div class="form-group form-group-full">
+            <label for="eventNameInput">Nama Event</label>
+            <input id="eventNameInput" type="text" placeholder="Lomba Turnover Bulanan Ceriabet" />
+          </div>
+          <div class="form-group">
+            <label for="eventStartInput">Periode Mulai</label>
+            <input id="eventStartInput" type="date" />
+          </div>
+          <div class="form-group">
+            <label for="eventEndInput">Periode Selesai</label>
+            <input id="eventEndInput" type="date" />
+          </div>
+          <div class="form-group form-group-full">
+            <label for="eventNoteInput">Catatan / Syarat Singkat</label>
+            <textarea id="eventNoteInput" rows="4" placeholder="Contoh: Turnover dihitung dari 1 s/d akhir bulan, hanya game Live Casino &amp; Slot, dst."></textarea>
+          </div>
+        </form>
+        <div class="form-actions">
+          <button id="btnResetEvent" class="btn pill ghost">Reset</button>
+          <button id="btnSaveEvent" class="btn pill primary">Simpan Pengaturan Event</button>
+        </div>
+
+        <div class="card soft mt-24">
+          <h3>Preview Ringkas Event</h3>
+          <p id="eventPreview" class="muted">
+            Belum ada data event tersimpan.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENGATURAN ADMIN -->
+    <section id="page-admin" class="page">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <h2>PENGATURAN ADMIN PANEL</h2>
+            <p class="muted">
+              Kelola akun admin yang bisa login ke panel. Tidak ada User ID member di sini,
+              hanya akun admin khusus panel.
+            </p>
+          </div>
+          <div class="button-row">
+            <button id="btnAddAdminDummy" class="btn pill secondary">+ Contoh Admin</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table" id="adminTable">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Keterangan</th>
+                <th style="width:120px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="adminBody"></tbody>
+          </table>
+          <div class="table-footer">
+            <span id="adminCount">Total admin: 0</span>
+          </div>
+        </div>
+
+        <div class="card soft mt-24">
+          <div class="card-header-row">
+            <h3>Form Admin</h3>
+            <span id="modeAdmin" class="badge soft">Mode: Tambah Baru</span>
+          </div>
+          <form id="adminForm" class="grid-form">
+            <input type="hidden" id="editAdminIndex" value="-1" />
+            <div class="form-group">
+              <label for="adminUsernameInput">Username</label>
+              <input id="adminUsernameInput" type="text" placeholder="admin_marketing" />
+            </div>
+            <div class="form-group">
+              <label for="adminPasswordInput">Password</label>
+              <input id="adminPasswordInput" type="password" placeholder="••••••••" />
+            </div>
+            <div class="form-group form-group-full">
+              <label for="adminNoteInput">Keterangan</label>
+              <input id="adminNoteInput" type="text" placeholder="Mis. PIC CRM / PIC Promo / dll" />
+            </div>
+          </form>
+          <div class="form-actions">
+            <button id="btnResetAdminForm" class="btn pill ghost">Reset Form</button>
+            <button id="btnSaveAdmin" class="btn pill primary">Simpan Admin</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- LOGIN OVERLAY -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-card">
+    <div class="login-logo">
+      <img src="https://api2-crb.imgnxb.com/images/POd13iqh6aE/logo_96c00afb-2339-4071-aabc-5685e6905423_1764219850663.gif"
+           alt="Ceriabet" />
+    </div>
+    <h2>Login Admin Panel</h2>
+    <p class="muted">Masuk menggunakan akun admin panel. Default: <code>admin / johan1</code>.</p>
+    <form id="loginForm" class="login-form">
+      <div class="form-group form-group-full">
+        <label for="loginUser">Username</label>
+        <input id="loginUser" type="text" autocomplete="username" required />
+      </div>
+      <div class="form-group form-group-full">
+        <label for="loginPass">Password</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required />
+      </div>
+    </form>
+    <div class="form-actions">
+      <button id="btnLogin" class="btn pill primary full-width">Login</button>
+    </div>
+    <p class="hint small">
+      Tips: Setelah login, segera ubah / tambah admin baru di menu <strong>Pengaturan Admin</strong>.
+    </p>
+  </div>
+</div>
+
+<script type="module" src="script.js"></script>
+</body>
+</html>
